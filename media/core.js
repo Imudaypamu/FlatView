@@ -602,9 +602,138 @@
    *   name, 1-10              (a range)
    * A COBOL copybook is recognised by its PIC clauses.
    */
+  /* ---- Informatica layouts: expression SUBSTR ports, PowerCenter XML, Designer column grids ---- */
+
+  function xmlUnescape(s) {
+    return String(s).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&#x0*D;|&#13;/gi, '').replace(/&#x0*A;|&#10;/gi, '\n').replace(/&amp;/g, '&');
+  }
+  function xmlAttrs(tag) {
+    const a = {};
+    tag.replace(/([A-Za-z_][\w.-]*)\s*=\s*("([^"]*)"|'([^']*)')/g, (m, k, q, d, s) => { a[k.toUpperCase()] = xmlUnescape(d !== undefined ? d : s); return m; });
+    return a;
+  }
+
+  // Every SUBSTR(x, start, length) in an expression, with the implied decimals a "/ 100" or "* 0.01" adds
+  function substrSpan(expr) {
+    const re = /\bSUBSTR\s*\(\s*[^,()]+(?:\([^()]*\))?\s*,\s*(-?\d+)\s*(?:,\s*(\d+)\s*)?\)/gi;
+    let m, lo = Infinity, hi = -Infinity, n = 0, openEnded = false, bad = false;
+    while ((m = re.exec(expr))) {
+      n++;
+      let start = +m[1];
+      if (start < 0) { bad = true; continue; }
+      if (start === 0) start = 1; // Informatica treats a start of 0 as 1
+      if (m[2] === undefined) { openEnded = true; lo = Math.min(lo, start); continue; }
+      lo = Math.min(lo, start);
+      hi = Math.max(hi, start + +m[2] - 1);
+    }
+    if (!n) return null;
+    let dec = 0;
+    const div = /\)\s*\/\s*(1(?:0)+)\b/.exec(expr) || /\)\s*\*\s*0\.(0*1)\b/.exec(expr);
+    if (div) dec = div[1].startsWith('1') ? div[1].length - 1 : div[1].length;
+    return { start: lo, len: hi >= lo ? hi - lo + 1 : 0, dec: Math.min(18, dec), openEnded, bad, merged: n > 1 };
+  }
+
+  function parseInfaExpressions(text) {
+    const cols = [], warnings = [];
+    for (const raw of String(text).split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || !/SUBSTR\s*\(/i.test(line) || /^(?:--|\/\/)/.test(line)) continue;
+      const span = substrSpan(line);
+      // the port name: "NAME = expr", "NAME: expr", or the first cell of a copied port grid
+      let name = '';
+      const eq = /^([A-Za-z_][\w$#]*)\s*[:=]\s*(?!=)/.exec(line);
+      if (eq) name = eq[1];
+      else { const cells = line.split('\t').map((s) => s.trim()).filter(Boolean); if (cells.length > 1 && /^[A-Za-z_][\w$#]*$/.test(cells[0])) name = cells[0]; }
+      if (!name) name = 'FIELD_' + (cols.length + 1);
+      if (span.bad) warnings.push(`${name}: SUBSTR with a negative start counts from the end of the record, so it was skipped.`);
+      if (span.openEnded && !span.len) { warnings.push(`${name}: SUBSTR has no length (reads to the end of the record), so it was skipped. Add its length by hand.`); continue; }
+      if (!span.len) continue;
+      if (span.merged) warnings.push(`${name}: several SUBSTR calls were joined into one column (${span.start}-${span.start + span.len - 1}).`);
+      cols.push({ name, start: span.start, len: span.len, dec: span.dec });
+    }
+    return { cols, warnings };
+  }
+
+  function parseInfaXml(text) {
+    const cols = [], warnings = [];
+    const tags = String(text).match(/<(SOURCEFIELD|TRANSFORMFIELD|TARGETFIELD)\b[^>]*>/gi) || [];
+    const kinds = new Set(tags.map((t) => /^<(\w+)/.exec(t)[1].toUpperCase()));
+    // prefer the source definition; fall back to expression ports, then target fields
+    const use = kinds.has('SOURCEFIELD') ? 'SOURCEFIELD' : kinds.has('TRANSFORMFIELD') ? 'TRANSFORMFIELD' : 'TARGETFIELD';
+    let next = 1;
+    for (const tag of tags) {
+      if (/^<(\w+)/.exec(tag)[1].toUpperCase() !== use) continue;
+      const a = xmlAttrs(tag);
+      const name = a.NAME || 'FIELD_' + (cols.length + 1);
+      if (use === 'TRANSFORMFIELD') {
+        if (!a.EXPRESSION || !/SUBSTR\s*\(/i.test(a.EXPRESSION)) continue; // input ports and other logic
+        const span = substrSpan(a.EXPRESSION);
+        if (!span.len) { warnings.push(`${name}: SUBSTR has no length, so it was skipped.`); continue; }
+        cols.push({ name, start: span.start, len: span.len, dec: span.dec });
+        continue;
+      }
+      const len = +(a.PHYSICALLENGTH || a.LENGTH || a.PRECISION || 0);
+      if (!(len >= 1)) { warnings.push(`${name}: no length in the export, so it was skipped.`); continue; }
+      const off = a.PHYSICALOFFSET !== undefined ? +a.PHYSICALOFFSET : a.OFFSET !== undefined ? +a.OFFSET : NaN;
+      const start = Number.isFinite(off) ? off + 1 : next; // offsets in the export count from 0
+      cols.push({ name, start, len, dec: 0 });
+      next = start + len;
+    }
+    if (!cols.length && tags.length) warnings.push('The export has fields, but none with a position or a SUBSTR expression.');
+    if (use === 'SOURCEFIELD' && kinds.has('TRANSFORMFIELD')) warnings.push('Used the source definition. Paste just the expression to use its SUBSTR positions instead.');
+    return { cols, warnings };
+  }
+
+  // A pasted grid with a header row, such as the Designer's column list or a spec sheet
+  const HEAD = {
+    name: /^(?:column\s*name|field\s*name|port\s*name|name|field|column)$/i,
+    start: /^(?:physical\s*offset|offset|start(?:\s*pos(?:ition)?)?|from|position|pos|begin)$/i,
+    end: /^(?:end(?:\s*pos(?:ition)?)?|to)$/i,
+    len: /^(?:physical\s*length|length|len|width|size|prec(?:ision)?|bytes)$/i,
+    dec: /^(?:implied\s*dec(?:imals?)?|decimals?|implied)$/i
+  };
+  function parseHeaderGrid(text) {
+    const lines = String(text).split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) return null;
+    const split = (l) => (l.includes('\t') ? l.split('\t') : l.split(/\s*[,;|]\s*|\s{2,}/)).map((s) => s.trim());
+    const head = split(lines[0]);
+    const idx = {};
+    for (const k of Object.keys(HEAD)) {
+      // "Physical Length" wins over "Prec", and "Physical Offset" over "Offset"
+      const hits = head.map((h, i) => (HEAD[k].test(h) ? i : -1)).filter((i) => i >= 0);
+      if (hits.length) idx[k] = hits.find((i) => /physical/i.test(head[i])) !== undefined ? hits.find((i) => /physical/i.test(head[i])) : hits[0];
+    }
+    if (idx.name === undefined || (idx.len === undefined && idx.end === undefined)) return null;
+    const zeroBased = idx.start !== undefined && /offset/i.test(head[idx.start]);
+    const cols = [], warnings = [];
+    let next = 1;
+    for (const l of lines.slice(1)) {
+      const c = split(l);
+      const name = c[idx.name];
+      if (!name) continue;
+      const num = (k) => (idx[k] !== undefined && /^\d+$/.test(c[idx[k]] || '') ? +c[idx[k]] : NaN);
+      let start = num('start');
+      if (Number.isFinite(start) && zeroBased) start += 1;
+      if (!Number.isFinite(start)) start = next;
+      let len = num('len');
+      if (!Number.isFinite(len) && Number.isFinite(num('end'))) len = num('end') - start + 1;
+      if (!(len >= 1)) { warnings.push(`Skipped "${name}": no length found.`); continue; }
+      const dec = Number.isFinite(num('dec')) ? Math.min(18, num('dec')) : 0;
+      cols.push({ name, start, len, dec });
+      next = start + len;
+    }
+    if (zeroBased) warnings.push('Offsets were read as counting from 0 (as Informatica does) and shifted by one.');
+    return { cols, warnings };
+  }
+
   function parseLayoutText(text, opts) {
     opts = opts || {};
     if (/\bPIC(?:TURE)?\b/i.test(text)) return parseCopybook(text);
+    if (/<(?:SOURCEFIELD|TRANSFORMFIELD|TARGETFIELD)\b/i.test(text)) return parseInfaXml(text);
+    if (/\bSUBSTR\s*\(/i.test(text)) return parseInfaExpressions(text);
+    const grid = parseHeaderGrid(text);
+    if (grid && grid.cols.length) return grid;
     const warnings = [];
     const cols = [];
     let next = 1;
@@ -637,7 +766,8 @@
     compileRule, ruleTest, splitTable, OP_LABEL, OP_ORDER,
     safeRegex, formatThousands, colKeys, columnStats,
     protectCell, toDelimited, toJson, toJsonLines, toMarkdown,
-    normalizeLayout, fixedRecords, applyImplied, parseFixedLayout, suggestLayout, checkLayout, parseLayoutText, parseCopybook, fixedStarts
+    normalizeLayout, fixedRecords, applyImplied, parseFixedLayout, suggestLayout, checkLayout, parseLayoutText, parseCopybook, fixedStarts,
+    parseInfaExpressions, parseInfaXml, parseHeaderGrid
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FlatCore = api;

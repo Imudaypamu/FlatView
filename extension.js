@@ -364,19 +364,19 @@ class FlatTableEditorProvider {
             <button id="layAdd">Add column</button>
             <button id="layClear">Clear</button>
             <button id="layCopy" title="Copy the layout as text to keep or share">Copy layout</button>
-            <button id="layPasteBtn" title="Paste a layout from a spreadsheet, a spec, or a COBOL copybook">Paste layout\u2026</button>
+            <button id="layPasteBtn" title="Paste a layout from a spreadsheet, a spec, a COBOL copybook or Informatica (SUBSTR expressions, a mapping or source XML export, or the Designer column grid)">Paste layout\u2026</button>
             <label class="ctl small">Record length <input id="layRecLen" class="input tiny" type="number" min="0" placeholder="0" title="Set this when the file has no line breaks, so every record is the same number of characters" /></label>
             <label class="ctl small">Skip last lines <input id="laySkipEnd" class="input tiny" type="number" min="0" value="0" title="Trailer lines at the end of the file" /></label>
             <label class="check"><input type="checkbox" id="layTrim" /> Trim spaces</label>
           </div>
           <div id="layPaste" class="laypaste" hidden>
-            <textarea id="layPasteText" rows="6" spellcheck="false" placeholder="NAME, 20&#10;CITY, 14&#10;BALANCE, 53, 11, 2&#10;&#10;or a COBOL copybook:&#10;05 CUST-ID PIC 9(8)."></textarea>
+            <textarea id="layPasteText" rows="6" spellcheck="false" placeholder="NAME, 20&#10;CITY, 14&#10;BALANCE, 53, 11, 2&#10;&#10;or a COBOL copybook:&#10;05 CUST-ID PIC 9(8).&#10;&#10;or Informatica expressions:&#10;O_CUST_ID = SUBSTR(IN_REC, 1, 10)"></textarea>
             <div class="laybar">
               <label class="ctl small">With two numbers <select id="layPasteMode"><option value="length">they are start and length</option><option value="end">they are start and end</option></select></label>
               <button id="layPasteApply" class="primary">Use this layout</button>
               <button id="layPasteCancel">Cancel</button>
             </div>
-            <p class="hint">One column per line: <b>name, length</b> (columns follow each other), <b>name, start, length</b>, or <b>name, 1-10</b>. A third number is the implied decimals. Tabs from a spreadsheet work too. COBOL copybooks are read from their PIC clauses.</p>
+            <p class="hint">One column per line: <b>name, length</b> (columns follow each other), <b>name, start, length</b>, or <b>name, 1-10</b>. A third number is the implied decimals. Tabs from a spreadsheet work too. COBOL copybooks are read from their PIC clauses. <b>Informatica</b>: paste expression ports (<b>SUBSTR(IN_REC, 11, 30)</b>, with <b>/ 100</b> read as 2 implied decimals), a PowerCenter mapping or source XML export, or the column grid copied from the Designer (Physical Offset and Physical Length).</p>
           </div>
           <div class="laybar">
             <label class="ctl small">Or give just the lengths <input id="layLengths" class="input" type="text" placeholder="8, 20, 14, 2, 8, 11" spellcheck="false" /></label>

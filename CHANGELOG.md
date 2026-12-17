@@ -6,6 +6,7 @@
 - **Code** tab: PySpark `StructType`, Spark SQL `CREATE TABLE`, Athena/Glue `CREATE EXTERNAL TABLE`, Redshift `CREATE TABLE` + `COPY` and pandas dtypes, using exact Parquet types and structs for nested data. Copy it or open it in an editor
 - **File info** for Parquet adds layout advice: small row groups, uncompressed columns, text without dictionary encoding, INT96 timestamps
 - `.jsonl` and `.ndjson` opened with **Open as Table** now show as a JSON table. For JSON-lines logs use **Open as Log**; a file you last viewed as a log keeps opening as a log
+- **Paste layout reads Informatica**: expression ports with `SUBSTR` (implied decimals from `/ 100`, joined `SUBSTR` pieces), PowerCenter mapping, mapplet and source XML exports, and the Designer column grid. Any spec sheet with a header row (`Field Name, Start, End, Decimals`) works too
 - Sample files in `samples/`
 
 ## 0.6.0

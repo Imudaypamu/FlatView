@@ -5,6 +5,7 @@
 - **Quality** tab: a score out of 100 and a list of problems with fixes: empty and constant columns, duplicate keys and rows, stray text in number columns, `NULL`/`N/A` placeholders, extra spaces, mixed case, outliers, odd dates, personal data and awkward column names
 - **Code** tab: PySpark `StructType`, Spark SQL `CREATE TABLE`, Athena/Glue `CREATE EXTERNAL TABLE`, Redshift `CREATE TABLE` + `COPY` and pandas dtypes, using exact Parquet types and structs for nested data. Copy it or open it in an editor
 - **File info** for Parquet adds layout advice: small row groups, uncompressed columns, text without dictionary encoding, INT96 timestamps
+- `.jsonl` and `.ndjson` opened with **Open as Table** now show as a JSON table. For JSON-lines logs use **Open as Log**; a file you last viewed as a log keeps opening as a log
 - Sample files in `samples/`
 
 ## 0.6.0

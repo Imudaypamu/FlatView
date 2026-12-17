@@ -131,7 +131,9 @@ class FlatTableEditorProvider {
         }
 
         // JSON and JSON Lines open as a table (records flattened to parent.child columns)
-        if (!looksLog && /\.(json|jsonl|ndjson)$/i.test(name) && !input.partial) {
+        // (a file you last viewed as a log keeps opening as a log)
+        const savedAsLog = !!(saved && saved.settings && saved.settings.viewMode === 'log');
+        if (!looksLog && !savedAsLog && /\.(json|jsonl|ndjson)$/i.test(name) && !input.partial) {
           const t = readJsonTable(decodeBytes(input.buf, encoding), name, { maxRows: cfg.get('parquetMaxRows', 500000) });
           if (t) {
             panel.webview.postMessage({

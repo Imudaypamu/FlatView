@@ -1,0 +1,287 @@
+{
+	"name": "flat-table-viewer",
+	"displayName": "Flat Table Viewer",
+	"description": "Read CSV, TSV, Parquet, JSON, JSON Lines, fixed-width and log files as a colorful, searchable table. A Quality tab scores your data and finds duplicate keys, stray values, placeholders, outliers and personal data, and a Code tab writes PySpark, Spark SQL, Athena, Redshift and pandas schemas. Fixed-width files get a layout editor with COBOL copybooks and EBCDIC. Log mode understands Informatica, Spark and Python logs.",
+	"version": "0.7.0",
+	"publisher": "UdayKiranPamu",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/Imudaypamu/FlatView.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Imudaypamu/FlatView/issues"
+	},
+	"homepage": "https://github.com/Imudaypamu/FlatView#readme",
+	"engines": {
+		"vscode": "^1.85.0"
+	},
+	"categories": [
+		"Visualization",
+		"Data Science",
+		"Other"
+	],
+	"keywords": [
+		"athena",
+		"bdm",
+		"cobol",
+		"columns",
+		"copybook",
+		"csv",
+		"custom delimiter",
+		"data quality",
+		"ddl",
+		"ebcdic",
+		"export",
+		"filter",
+		"fixed length",
+		"fixed width",
+		"flat file",
+		"glue",
+		"highlight",
+		"idmc",
+		"informatica",
+		"json",
+		"jsonl",
+		"log",
+		"log viewer",
+		"logs",
+		"mainframe",
+		"mark",
+		"ndjson",
+		"parquet",
+		"powercenter",
+		"profile",
+		"pyspark",
+		"redshift",
+		"schema",
+		"spark",
+		"structtype",
+		"table",
+		"tsv",
+		"viewer"
+	],
+	"main": "./extension.js",
+	"contributes": {
+		"customEditors": [
+			{
+				"viewType": "flatTable.viewer",
+				"displayName": "Flat Table Viewer",
+				"priority": "option",
+				"selector": [
+					{
+						"filenamePattern": "*.csv"
+					},
+					{
+						"filenamePattern": "*.tsv"
+					},
+					{
+						"filenamePattern": "*.psv"
+					},
+					{
+						"filenamePattern": "*.tab"
+					},
+					{
+						"filenamePattern": "*.dat"
+					},
+					{
+						"filenamePattern": "*.prn"
+					},
+					{
+						"filenamePattern": "*.txt"
+					},
+					{
+						"filenamePattern": "*.fw"
+					},
+					{
+						"filenamePattern": "*.fwf"
+					},
+					{
+						"filenamePattern": "*.fixed"
+					},
+					{
+						"filenamePattern": "*.jsonl"
+					},
+					{
+						"filenamePattern": "*.ndjson"
+					}
+				]
+			},
+			{
+				"viewType": "flatTable.parquet",
+				"displayName": "Parquet Table Viewer",
+				"priority": "default",
+				"selector": [
+					{
+						"filenamePattern": "*.parquet"
+					},
+					{
+						"filenamePattern": "*.parq"
+					},
+					{
+						"filenamePattern": "*.pq"
+					}
+				]
+			},
+			{
+				"viewType": "flatTable.log",
+				"displayName": "Log File Viewer",
+				"priority": "option",
+				"selector": [
+					{
+						"filenamePattern": "*.log"
+					},
+					{
+						"filenamePattern": "*.log.*"
+					},
+					{
+						"filenamePattern": "*.out"
+					},
+					{
+						"filenamePattern": "*.err"
+					},
+					{
+						"filenamePattern": "*.trace"
+					},
+					{
+						"filenamePattern": "*.stdout"
+					},
+					{
+						"filenamePattern": "*.stderr"
+					}
+				]
+			}
+		],
+		"commands": [
+			{
+				"command": "flatTable.openAsTable",
+				"title": "Open as Table",
+				"category": "Flat Table",
+				"icon": "$(table)"
+			},
+			{
+				"command": "flatTable.openAsText",
+				"title": "Open as Text",
+				"category": "Flat Table",
+				"icon": "$(file-text)"
+			},
+			{
+				"command": "flatTable.openAsLog",
+				"title": "Open as Log",
+				"category": "Flat Table",
+				"icon": "$(output)"
+			},
+			{
+				"command": "flatTable.openAsFixedWidth",
+				"title": "Open as Fixed Width",
+				"category": "Flat Table",
+				"icon": "$(symbol-ruler)"
+			}
+		],
+		"menus": {
+			"explorer/context": [
+				{
+					"command": "flatTable.openAsTable",
+					"when": "resourceScheme == file && !explorerResourceIsFolder",
+					"group": "navigation@50"
+				},
+				{
+					"command": "flatTable.openAsLog",
+					"when": "resourceScheme == file && !explorerResourceIsFolder",
+					"group": "navigation@51"
+				},
+				{
+					"command": "flatTable.openAsFixedWidth",
+					"when": "resourceScheme == file && !explorerResourceIsFolder",
+					"group": "navigation@52"
+				}
+			],
+			"editor/title": [
+				{
+					"command": "flatTable.openAsTable",
+					"when": "resourceScheme == file && resourceExtname =~ /\\.(csv|tsv|psv|tab|dat|prn|txt|log|json|jsonl|ndjson)$/i && activeCustomEditorId != 'flatTable.viewer'",
+					"group": "navigation"
+				},
+				{
+					"command": "flatTable.openAsText",
+					"when": "activeCustomEditorId == 'flatTable.viewer' || activeCustomEditorId == 'flatTable.log'",
+					"group": "navigation"
+				},
+				{
+					"command": "flatTable.openAsLog",
+					"when": "resourceScheme == file && resourceExtname =~ /\\.(log|out|err|trace|txt|stdout|stderr)$/i && activeCustomEditorId != 'flatTable.log' && activeCustomEditorId != 'flatTable.viewer'",
+					"group": "navigation"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "flatTable.openAsTable",
+					"when": "resourceScheme == file"
+				},
+				{
+					"command": "flatTable.openAsText",
+					"when": "activeCustomEditorId == 'flatTable.viewer' || activeCustomEditorId == 'flatTable.log'"
+				},
+				{
+					"command": "flatTable.openAsLog",
+					"when": "resourceScheme == file"
+				},
+				{
+					"command": "flatTable.openAsFixedWidth",
+					"when": "resourceScheme == file"
+				}
+			]
+		},
+		"configuration": {
+			"title": "Flat Table Viewer",
+			"properties": {
+				"flatTable.firstRowIsHeader": {
+					"type": "boolean",
+					"default": true,
+					"description": "Treat the first row of a file as the column header."
+				},
+				"flatTable.rowHeight": {
+					"type": "number",
+					"default": 28,
+					"minimum": 20,
+					"maximum": 48,
+					"description": "Height of each table row in pixels."
+				},
+				"flatTable.parquetMaxRows": {
+					"type": "number",
+					"default": 500000,
+					"minimum": 1000,
+					"description": "Maximum number of rows to load from a Parquet file. Raise it to load more, lower it for faster opening."
+				},
+				"flatTable.maxTextFileMB": {
+					"type": "number",
+					"default": 100,
+					"minimum": 1,
+					"description": "Largest amount of a text file (CSV, TSV and similar) to load, in megabytes. Bigger files are cut at a line break and the table says so. Keeps VS Code responsive."
+				},
+				"flatTable.maxParquetFileMB": {
+					"type": "number",
+					"default": 500,
+					"minimum": 1,
+					"description": "Largest Parquet file to open, in megabytes. A Parquet file cannot be read in part, so bigger files are refused with a message."
+				}
+			}
+		}
+	},
+	"scripts": {
+		"test": "node test/quality.test.js",
+		"package": "npx @vscode/vsce package"
+	},
+	"icon": "icon.png",
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": true
+		},
+		"virtualWorkspaces": true
+	},
+	"__metadata": {
+		"installedTimestamp": 1797475349129,
+		"targetPlatform": "undefined",
+		"size": 335215
+	}
+}

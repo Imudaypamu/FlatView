@@ -584,7 +584,7 @@ class FlatTableEditorProvider {
       </aside>
     </div>
 
-    <footer id="status" aria-live="polite"></footer>
+    <div class="statusrow"><footer id="status" aria-live="polite"></footer><span class="credit-foot">© 2026 Imudaypamu · <a href="https://github.com/Imudaypamu/FlatView">Source on GitHub</a></span></div>
     <div id="ctx" class="ctx" role="menu" hidden></div>
   </div>
   <script nonce="${n}" src="${core}"></script>

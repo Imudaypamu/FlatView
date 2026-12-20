@@ -1,5 +1,7 @@
 # Flat Table Viewer
 
+© 2026 Imudaypamu · Source: [github.com/Imudaypamu/FlatView](https://github.com/Imudaypamu/FlatView)
+
 Read CSV, TSV, pipe, custom-delimited, **fixed-width**, **Parquet**, **JSON**, **JSON Lines** and **log** files as a colorful table inside VS Code. A **Quality** tab scores the data and points at problems, and a **Code** tab writes the schema for PySpark, Spark SQL, Athena, Redshift or pandas. Log mode highlights errors, warnings and info and understands Informatica PowerCenter, IDMC and BDM logs plus PySpark and Python logs.
 
 ## Open a file
@@ -176,3 +178,6 @@ Open this folder in VS Code and press **F5**.
 
 ## Tests
 `npm test`
+
+## License
+[MIT](LICENSE.txt) · © 2026 Imudaypamu · Source: [github.com/Imudaypamu/FlatView](https://github.com/Imudaypamu/FlatView)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1
+- Credits: the viewer's status bar, README, licence and package metadata now show © 2026 Imudaypamu with a link to the source on GitHub. No feature changes.
+
 ## 0.7.0
 - **JSON and JSON Lines** open as a table: arrays of objects, API responses with a data array, and `.jsonl` / `.ndjson` files. Nested objects become `parent.child` columns
 - **Quality** tab: a score out of 100 and a list of problems with fixes: empty and constant columns, duplicate keys and rows, stray text in number columns, `NULL`/`N/A` placeholders, extra spaces, mixed case, outliers, odd dates, personal data and awkward column names

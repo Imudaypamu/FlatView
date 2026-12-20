@@ -2,8 +2,12 @@
 	"name": "flat-table-viewer",
 	"displayName": "Flat Table Viewer",
 	"description": "Read CSV, TSV, Parquet, JSON, JSON Lines, fixed-width and log files as a colorful, searchable table. A Quality tab scores your data and finds duplicate keys, stray values, placeholders, outliers and personal data, and a Code tab writes PySpark, Spark SQL, Athena, Redshift and pandas schemas. Fixed-width files get a layout editor with COBOL copybooks, Informatica SUBSTR expressions and mapping exports, and EBCDIC. Log mode highlights errors and understands Informatica, Spark and Python logs.",
-	"version": "0.7.0",
+	"version": "0.7.1",
 	"publisher": "UdayKiranPamu",
+	"author": {
+		"name": "Imudaypamu",
+		"url": "https://github.com/Imudaypamu"
+	},
 	"license": "MIT",
 	"repository": {
 		"type": "git",

@@ -2,7 +2,7 @@
 
 © 2026 Imudaypamu · Source: [github.com/Imudaypamu/FlatView](https://github.com/Imudaypamu/FlatView)
 
-Read CSV, TSV, pipe, custom-delimited, **fixed-width**, **Parquet**, **JSON**, **JSON Lines** and **log** files as a colorful table inside VS Code. A **Quality** tab scores the data and points at problems, and a **Code** tab writes the schema for PySpark, Spark SQL, Athena, Redshift or pandas. Log mode highlights errors, warnings and info and understands Informatica PowerCenter, IDMC and BDM logs plus PySpark and Python logs.
+Read CSV, TSV, pipe, custom-delimited, **fixed-width**, **Parquet**, **JSON** and **JSON Lines** files as a colorful table inside VS Code. A **Quality** tab scores the data and points at problems, and a **Code** tab writes the schema for PySpark, Spark SQL, Athena, Redshift or pandas. Log files open in the companion extension, [Flat Log Viewer](https://github.com/Imudaypamu/flat-log-viewer).
 
 ## Open a file
 Right-click a file and choose **Open as Table**, or click the table icon in the editor title bar.
@@ -26,42 +26,7 @@ Right-click a file and choose **Open as Fixed Width**, or open it and pick **Fix
 Your layout and encoding are remembered for each file.
 
 ## Log files
-Open a log with **Open as Log** (right-click it in the Explorer or use the button in the title bar), or switch any open file between **Table** and **Log** with the box next to the filter. To make `.log` files open this way every time: right-click one, choose **Open With...**, then **Configure default editor**, then **Log File Viewer**.
-
-- **Errors, warnings and info stand out.** Rows are tinted, each has a level badge, and a stripe marks the gutter. Chips at the top show how many of each level there are. Click one to hide or show that level, shift+click to show only that level
-- **F8** jumps to the next error, **Shift+F8** to the previous one, **Alt+F8** to the next warning or error. Ctrl+Home and Ctrl+End go to the first and last entry
-- **Timeline** of the log, with errors in red and warnings in amber. Click a bar to jump there, shift+click a second bar to keep only that stretch of time
-- **Context**: when you filter or search, also show the entries around each match, dimmed
-- **Row details** shows the whole entry. Stack traces are formatted, Informatica message codes get a plain-English meaning, and known problems get a hint
-- Stack traces and other continuation lines stay with their entry, so one event is one row. Progress bars collapse to their last state
-- A **Gap (s)** column measures the time since the previous timestamp, so slow steps stand out. Turn on the Heat map in Colors to see them at a glance
-
-**Insights** tab:
-- Where to look first (first error, last error, first warning, how it ended)
-- **Known problems** with a hint, for example Oracle errors (ORA-00001, ORA-12154 and more), SQL Server login and truncation errors, Informatica writer and database errors (WRT_8001, WRT_8068, WRT_8229, CMN_1022), rejected rows, Spark memory and executor failures (YARN memory limits, heap space, lost executors, shuffle fetch failures), PySpark Python worker problems and missing modules
-- **Informatica run summary**: session, mapping, workflow, folder and Integration Service names, rows read per source, and output, applied and rejected rows per target
-- **Spark summary**: version, application name and id, lost tasks and executors, slowest jobs
-- **Python**: how many tracebacks, and the file, line and function where the last one ended
-- Exceptions and error types, with a click to filter to each
-- The longest pauses between timestamps
-- **Level rules**: if a guessed level is wrong, tell it what text means what (for example "Rejected" is a WARN)
-
-**Patterns** tab: groups messages that differ only in numbers, names in brackets, paths or ids, so a noisy log shrinks to a few lines. Show only warnings and errors, or everything, and click to filter to a pattern.
-
-**Formats understood** (detected automatically, or choose one in Insights):
-
-| Format | Looks like |
-| --- | --- |
-| Informatica PowerCenter and IDMC session log | `DIRECTOR> TM_6014 Initializing session [...]` and `READER_1_1_1> CODE [2024-03-12 02:00:03.235] [INFO] ...` |
-| Informatica BDM and Data Integration Service log | `2015-02-20 12:49:24 <DTMLoggerThread_2> INFO: READER_1_1_1, BLKR_16019, ...` and `2022-03-03 12:28:05,409 IST <thread> INFO: [CODE] ...` |
-| Spark and Hadoop (log4j) | `24/05/14 09:01:10 INFO SparkContext: ...` |
-| Python logging, logback, log4j2 and most timestamped logs | `2024-05-14 09:00:00,102 - etl.main - INFO - ...` |
-| JSON lines | `{"level":"ERROR","message":"..."}` |
-| Syslog and plain text | `Mar  5 10:00:00 host prog[1]: ...` |
-
-**A PowerCenter session log file has no severity at all**, so its levels are guessed from the message text (for example "Error connecting to database" is an error, and "completed with [0] row transformation errors" is not). A guessed level has a dashed badge and says so in the details. Your own level rules override the guess.
-
-Large logs show the **end** of the file, because that is where the newest lines are. **Reload** reads the file again, and **Follow** keeps the newest entry in view while the file grows.
+Logs now have their own extension: **[Flat Log Viewer](https://github.com/Imudaypamu/flat-log-viewer)**. It opens `.log`, `.out`, `.err` and `.trace` files with the same level colours, timeline, insights, patterns and Informatica, Spark and Python support that used to be log mode here. Flat Table Viewer stays focused on tables.
 
 ## Parquet files
 Open any `.parquet`, `.parq` or `.pq` file and it shows as a table straight away. No setup, no other tools needed.

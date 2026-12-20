@@ -8,9 +8,8 @@ const ENCODING_IDS = new Set(ENCODINGS.map((e) => e[0]));
 
 const VIEW_TYPE = 'flatTable.viewer';
 const PARQUET_VIEW_TYPE = 'flatTable.parquet';
-const LOG_VIEW_TYPE = 'flatTable.log';
-// files that are almost always logs, including rotated ones such as app.log.1
-const LOG_EXT = /\.(log|out|err|trace|stdout|stderr)(\.\d+)?$/i;
+// Log files moved to their own extension (0.8.0)
+const LOG_VIEWER_ID = 'UdayKiranPamu.flat-log-viewer';
 const MB = 1024 * 1024;
 
 const EXPORT_FORMATS = { csv: 'CSV', tsv: 'TSV', json: 'JSON', jsonl: 'JSON Lines', md: 'Markdown' };
@@ -28,7 +27,7 @@ const mb = (n) => (n / MB).toFixed(n >= 10 * MB ? 0 : 1);
  * Reads the file for the viewer. Very large text files are cut at a line break so the editor
  * stays responsive, and very large Parquet files are refused with a clear message.
  */
-async function readInput(uri, cfg, wantTail) {
+async function readInput(uri, cfg) {
   const maxText = Math.max(1024, cfg.get('maxTextFileMB', 100) * MB);
   const maxParquet = cfg.get('maxParquetFileMB', 500) * MB;
   let size;
@@ -48,13 +47,6 @@ async function readInput(uri, cfg, wantTail) {
       } else if (!utf16) {
         const len = Math.floor(maxText);
         const buf = Buffer.alloc(len);
-        if (wantTail) {
-          // a log's newest lines are at the end, so show those and skip the half line at the start
-          const { bytesRead: got } = await fh.read(buf, 0, len, Math.max(0, size - len));
-          const first = buf.indexOf(0x0a);
-          const from = first >= 0 && first < got - 1 ? first + 1 : 0;
-          return { kind: 'text', buf: buf.subarray(from, got), size, partial: { shown: got - from, total: size, from: 'end' } };
-        }
         const { bytesRead } = await fh.read(buf, 0, len, 0);
         const nl = buf.lastIndexOf(0x0a, bytesRead - 1);
         const end = nl > 0 ? nl + 1 : bytesRead; // cut at a line break, never inside a character
@@ -107,8 +99,7 @@ class FlatTableEditorProvider {
         // the text encoding the person chose for this file (an EBCDIC mainframe file, for example)
         const chosen = saved && saved.settings && saved.settings.encoding;
         const encoding = ENCODING_IDS.has(chosen) ? chosen : 'auto';
-        const looksLog = this.kind === 'log' || LOG_EXT.test(name);
-        input = await readInput(document.uri, cfg, looksLog);
+        input = await readInput(document.uri, cfg);
 
         // A file called .parquet that is not valid Parquet is usually cut short (an interrupted
         // download or copy). Say so, instead of showing its raw bytes as if they were text.
@@ -131,9 +122,7 @@ class FlatTableEditorProvider {
         }
 
         // JSON and JSON Lines open as a table (records flattened to parent.child columns)
-        // (a file you last viewed as a log keeps opening as a log)
-        const savedAsLog = !!(saved && saved.settings && saved.settings.viewMode === 'log');
-        if (!looksLog && !savedAsLog && /\.(json|jsonl|ndjson)$/i.test(name) && !input.partial) {
+        if (/\.(json|jsonl|ndjson)$/i.test(name) && !input.partial) {
           const t = readJsonTable(decodeBytes(input.buf, encoding), name, { maxRows: cfg.get('parquetMaxRows', 500000) });
           if (t) {
             panel.webview.postMessage({
@@ -147,7 +136,7 @@ class FlatTableEditorProvider {
 
         panel.webview.postMessage({
           type: 'load', text: decodeBytes(input.buf, encoding), name, size: input.size, partial: input.partial,
-          startMode: looksLog ? 'log' : 'text', reload: reload === true,
+          startMode: 'text', reload: reload === true,
           firstRowIsHeader: cfg.get('firstRowIsHeader', true), rowHeight: cfg.get('rowHeight', 28), saved
         });
       } catch (err) {
@@ -239,7 +228,6 @@ class FlatTableEditorProvider {
   getHtml(webview, mediaRoot) {
     const js = webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, 'viewer.js'));
     const core = webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, 'core.js'));
-    const logs = webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, 'logs.js'));
     const quality = webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, 'quality.js'));
     const css = webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, 'viewer.css'));
     const n = nonce();
@@ -253,7 +241,7 @@ class FlatTableEditorProvider {
   <link href="${css}" rel="stylesheet" />
   <title>Flat Table Viewer</title>
 </head>
-<body>
+<body data-product="table">
   <div id="app">
     <header class="bar">
       <div class="search">
@@ -588,7 +576,6 @@ class FlatTableEditorProvider {
     <div id="ctx" class="ctx" role="menu" hidden></div>
   </div>
   <script nonce="${n}" src="${core}"></script>
-  <script nonce="${n}" src="${logs}"></script>
   <script nonce="${n}" src="${quality}"></script>
   <script nonce="${n}" src="${js}"></script>
 </body>
@@ -611,7 +598,6 @@ function activate(context) {
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, new FlatTableEditorProvider(context), options),
     vscode.window.registerCustomEditorProvider(PARQUET_VIEW_TYPE, new FlatTableEditorProvider(context), options),
-    vscode.window.registerCustomEditorProvider(LOG_VIEW_TYPE, new FlatTableEditorProvider(context, 'log'), options),
 
     vscode.commands.registerCommand('flatTable.openAsFixedWidth', async (uri) => {
       const target = resolveTarget(uri);
@@ -625,15 +611,6 @@ function activate(context) {
       cur.settings = Object.assign({}, cur.settings, { delimSel: 'fixedlayout' });
       await context.globalState.update(key, cur);
       return vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
-    }),
-
-    vscode.commands.registerCommand('flatTable.openAsLog', (uri) => {
-      const target = resolveTarget(uri);
-      if (!target) {
-        vscode.window.showInformationMessage('Open a file first, then run "Open as Log".');
-        return;
-      }
-      return vscode.commands.executeCommand('vscode.openWith', target, LOG_VIEW_TYPE);
     }),
 
     vscode.commands.registerCommand('flatTable.openAsTable', (uri) => {
@@ -650,6 +627,32 @@ function activate(context) {
       if (target) return vscode.commands.executeCommand('vscode.openWith', target, 'default');
     })
   );
+  tellAboutLogViewer(context);
+}
+
+/**
+ * Log files moved to Flat Log Viewer in 0.8.0. People who used log mode before hear about it once,
+ * with a button to install it. Nothing is shown to anyone who never opened a log here.
+ */
+async function tellAboutLogViewer(context) {
+  if (context.globalState.get('flatTable.logViewerNotice')) return;
+  if (vscode.extensions.getExtension(LOG_VIEWER_ID)) { context.globalState.update('flatTable.logViewerNotice', true); return; }
+  const usedLogs = context.globalState.keys().some((k) => {
+    if (!k.startsWith('flatTable.state:')) return false;
+    const s = context.globalState.get(k);
+    return /\.(log|out|err|trace|stdout|stderr)(\.\d+)?$/i.test(k) || !!(s && s.settings && s.settings.viewMode === 'log');
+  });
+  if (!usedLogs) return;
+  await context.globalState.update('flatTable.logViewerNotice', true);
+  const pick = await vscode.window.showInformationMessage(
+    'Flat Table Viewer: log files now open in their own extension, Flat Log Viewer, with the same levels, timeline, insights and patterns.',
+    'Install Flat Log Viewer', 'Not now');
+  if (pick !== 'Install Flat Log Viewer') return;
+  try {
+    await vscode.commands.executeCommand('workbench.extensions.installExtension', LOG_VIEWER_ID);
+  } catch (e) {
+    vscode.commands.executeCommand('workbench.extensions.search', '@id:' + LOG_VIEWER_ID);
+  }
 }
 
 function deactivate() {}

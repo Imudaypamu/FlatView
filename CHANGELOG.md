@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+- **Log files moved to their own extension, [Flat Log Viewer](https://github.com/Imudaypamu/flat-log-viewer).** It keeps everything log mode did: level colours, F8 to the next error, timeline, insights, patterns, known problems and Informatica, Spark and Python formats. Flat Table Viewer now focuses on CSV, TSV, fixed-width, Parquet, JSON and JSON Lines tables
+- Removed: the **Open as Log** command, the **Log File Viewer** editor and the Table / Log switch
+- If you used log mode before, a one-time notice offers to install Flat Log Viewer
+- New icon
+
 ## 0.7.1
 - Credits: the viewer's status bar, README, licence and package metadata now show © 2026 Imudaypamu with a link to the source on GitHub. No feature changes.
 

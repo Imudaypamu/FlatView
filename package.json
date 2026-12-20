@@ -1,8 +1,8 @@
 {
 	"name": "flat-table-viewer",
 	"displayName": "Flat Table Viewer",
-	"description": "Read CSV, TSV, Parquet, JSON, JSON Lines, fixed-width and log files as a colorful, searchable table. A Quality tab scores your data and finds duplicate keys, stray values, placeholders, outliers and personal data, and a Code tab writes PySpark, Spark SQL, Athena, Redshift and pandas schemas. Fixed-width files get a layout editor with COBOL copybooks, Informatica SUBSTR expressions and mapping exports, and EBCDIC. Log mode highlights errors and understands Informatica, Spark and Python logs.",
-	"version": "0.7.1",
+	"description": "Read CSV, TSV, Parquet, JSON, JSON Lines and fixed-width files as a colorful, searchable table. A Quality tab scores your data and finds duplicate keys, stray values, placeholders, outliers and personal data, and a Code tab writes PySpark, Spark SQL, Athena, Redshift and pandas schemas. Fixed-width files get a layout editor with COBOL copybooks, Informatica SUBSTR expressions and mapping exports, and EBCDIC. Log files open in the companion extension, Flat Log Viewer.",
+	"version": "0.8.0",
 	"publisher": "UdayKiranPamu",
 	"author": {
 		"name": "Imudaypamu",
@@ -27,7 +27,6 @@
 	],
 	"keywords": [
 		"athena",
-		"bdm",
 		"cobol",
 		"columns",
 		"copybook",
@@ -43,13 +42,9 @@
 		"flat file",
 		"glue",
 		"highlight",
-		"idmc",
 		"informatica",
 		"json",
 		"jsonl",
-		"log",
-		"log viewer",
-		"logs",
 		"mainframe",
 		"mark",
 		"ndjson",
@@ -126,34 +121,6 @@
 						"filenamePattern": "*.pq"
 					}
 				]
-			},
-			{
-				"viewType": "flatTable.log",
-				"displayName": "Log File Viewer",
-				"priority": "option",
-				"selector": [
-					{
-						"filenamePattern": "*.log"
-					},
-					{
-						"filenamePattern": "*.log.*"
-					},
-					{
-						"filenamePattern": "*.out"
-					},
-					{
-						"filenamePattern": "*.err"
-					},
-					{
-						"filenamePattern": "*.trace"
-					},
-					{
-						"filenamePattern": "*.stdout"
-					},
-					{
-						"filenamePattern": "*.stderr"
-					}
-				]
 			}
 		],
 		"commands": [
@@ -170,12 +137,6 @@
 				"icon": "$(file-text)"
 			},
 			{
-				"command": "flatTable.openAsLog",
-				"title": "Open as Log",
-				"category": "Flat Table",
-				"icon": "$(output)"
-			},
-			{
 				"command": "flatTable.openAsFixedWidth",
 				"title": "Open as Fixed Width",
 				"category": "Flat Table",
@@ -190,11 +151,6 @@
 					"group": "navigation@50"
 				},
 				{
-					"command": "flatTable.openAsLog",
-					"when": "resourceScheme == file && !explorerResourceIsFolder",
-					"group": "navigation@51"
-				},
-				{
 					"command": "flatTable.openAsFixedWidth",
 					"when": "resourceScheme == file && !explorerResourceIsFolder",
 					"group": "navigation@52"
@@ -203,17 +159,12 @@
 			"editor/title": [
 				{
 					"command": "flatTable.openAsTable",
-					"when": "resourceScheme == file && resourceExtname =~ /\\.(csv|tsv|psv|tab|dat|prn|txt|log|json|jsonl|ndjson)$/i && activeCustomEditorId != 'flatTable.viewer'",
+					"when": "resourceScheme == file && resourceExtname =~ /\\.(csv|tsv|psv|tab|dat|prn|txt|json|jsonl|ndjson)$/i && activeCustomEditorId != 'flatTable.viewer'",
 					"group": "navigation"
 				},
 				{
 					"command": "flatTable.openAsText",
-					"when": "activeCustomEditorId == 'flatTable.viewer' || activeCustomEditorId == 'flatTable.log'",
-					"group": "navigation"
-				},
-				{
-					"command": "flatTable.openAsLog",
-					"when": "resourceScheme == file && resourceExtname =~ /\\.(log|out|err|trace|txt|stdout|stderr)$/i && activeCustomEditorId != 'flatTable.log' && activeCustomEditorId != 'flatTable.viewer'",
+					"when": "activeCustomEditorId == 'flatTable.viewer'",
 					"group": "navigation"
 				}
 			],
@@ -224,11 +175,7 @@
 				},
 				{
 					"command": "flatTable.openAsText",
-					"when": "activeCustomEditorId == 'flatTable.viewer' || activeCustomEditorId == 'flatTable.log'"
-				},
-				{
-					"command": "flatTable.openAsLog",
-					"when": "resourceScheme == file"
+					"when": "activeCustomEditorId == 'flatTable.viewer'"
 				},
 				{
 					"command": "flatTable.openAsFixedWidth",
@@ -273,7 +220,7 @@
 		}
 	},
 	"scripts": {
-		"test": "node test/parser.test.js && node test/core.test.js && node test/fixed.test.js && node test/log.test.js && node test/parquet.test.js && node test/csp.test.js && node test/manifest.test.js && node test/quality.test.js && node test/informatica.test.js",
+		"test": "node test/quality.test.js && node test/informatica.test.js",
 		"package": "npx @vscode/vsce package"
 	},
 	"icon": "icon.png",

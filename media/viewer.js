@@ -11,6 +11,8 @@
 
   const LG = window.FlatLogs;
   const Q = window.FlatQuality;
+  // 'table' in Flat Table Viewer, 'log' in Flat Log Viewer: each extension ships this same page
+  const PRODUCT = document.body.dataset.product === 'log' ? 'log' : 'table';
   const vscode = acquireVsCodeApi();
   const $ = (id) => document.getElementById(id);
   const app = $('app');
@@ -209,10 +211,10 @@
     if (THEMES.some((t) => t.id === st.theme)) S.theme = st.theme;
     if (st.filterMode === 'or' || st.filterMode === 'and') S.filterMode = st.filterMode;
     if (st.viewMode === 'log' || st.viewMode === 'text') S.savedMode = st.viewMode;
-    if (typeof st.logFormat === 'string' && (st.logFormat === 'auto' || LG.FORMATS[st.logFormat])) S.logFormat = st.logFormat;
+    if (LG && typeof st.logFormat === 'string' && (st.logFormat === 'auto' || LG.FORMATS[st.logFormat])) S.logFormat = st.logFormat;
     if (typeof st.inferLevels === 'boolean') S.inferLevels = st.inferLevels;
     if ([0, 2, 5, 10].includes(st.lfCtx)) S.lf.ctx = st.lfCtx;
-    if (Array.isArray(st.levelRules)) {
+    if (LG && Array.isArray(st.levelRules)) {
       S.levelRules = st.levelRules.filter((r) => r && typeof r.text === 'string' && r.text && LG.levelCode(r.level)).slice(0, 40)
         .map((r) => ({ id: r.id || Date.now() + Math.random(), text: r.text.slice(0, 200), regex: !!r.regex, level: String(r.level).toUpperCase() }));
     }
@@ -1005,7 +1007,7 @@
 
   /* ---- code generation ---- */
 
-  $('codeKind').innerHTML = Q.KINDS.map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('');
+  if (Q) $('codeKind').innerHTML = Q.KINDS.map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('');
   function currentCode() {
     try {
       return Q.generate($('codeKind').value, qualityCtx(20000), { table: $('codeTable').value.trim(), location: $('codeLoc').value.trim() });
@@ -1835,7 +1837,7 @@
     tab('quality').hidden = logm;
     tab('code').hidden = logm;
     $('text').hidden = table;
-    $('viewAs').hidden = table;
+    $('viewAs').hidden = true; // one product per extension: no switching between table and log
     $('viewAs').value = logm ? 'log' : 'text';
     $('logbar').hidden = !logm;
     $('timeline').hidden = !logm;
@@ -2387,7 +2389,7 @@
       S.headerRows = msg.firstRowIsHeader === false ? 0 : 1;
       applySaved(msg.saved);
       if (msg.type === 'load') {
-        S.mode = S.savedMode || msg.startMode || 'text';
+        S.mode = PRODUCT === 'log' ? 'log' : 'text';
         if (S.mode === 'log') S.detailOpen = true;
       }
       if (S.mode === 'text' && S.delimSel === 'fixedlayout' && !S.layout.cols.length) S.needAutoLayout = true;
@@ -2403,7 +2405,7 @@
 
   /* ---- log mode controls ---- */
 
-  $('logFormat').innerHTML = '<option value="auto">Auto-detect</option>' +
+  if (LG) $('logFormat').innerHTML = '<option value="auto">Auto-detect</option>' +
     Object.keys(LG.FORMATS).map((k) => `<option value="${k}">${esc(LG.FORMATS[k].label)}</option>`).join('');
 
   $('viewAs').addEventListener('change', (e) => {
